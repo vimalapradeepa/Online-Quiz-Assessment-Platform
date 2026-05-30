@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Quizify - A Secure, Timed, and Interactive MCQ Assessment Platform with Advanced Result Analytics and Leaderboard Rankings.">
+  <title>Quizify | Assessment Platform</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js CDN for Admin Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; pointer-events: none;"></div>
+
+  <!-- Main Application Header (Navbar) -->
+  <header id="app-header" style="display: none;">
+    <div class="logo-container">
+      <div class="logo-icon">
+        <i class="fa-solid fa-graduation-cap"></i>
+      </div>
+      <span class="logo-text">Quizify</span>
+    </div>
+    
+    <div class="nav-actions">
+      <!-- Dark/Light Mode Toggle -->
+      <button class="theme-switch" id="theme-toggle" aria-label="Toggle light/dark theme">
+        <i class="fa-solid fa-sun" id="theme-icon-sun" style="display: none;"></i>
+        <i class="fa-solid fa-moon" id="theme-icon-moon"></i>
+      </button>
+
+      <!-- User Profile Dropdown Badge -->
+      <div class="user-profile-badge">
+        <div class="user-avatar" id="avatar-letter">A</div>
+        <span id="user-display-name" style="font-weight: 600; font-size: 0.9rem;">Alex Johnson</span>
+        <span class="user-role-tag" id="user-display-role">Student</span>
+      </div>
+
+      <!-- Logout Button -->
+      <button class="btn btn-secondary" id="logout-btn" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- SPA Router Container -->
+  <div class="app-container" id="app-main-layout">
+    
+    <!-- Sidebar navigation (Shown conditionally depending on auth status) -->
+    <aside class="sidebar" id="app-sidebar" style="display: none;">
+      <ul class="sidebar-menu" id="sidebar-nav-list">
+        <!-- Will be populated dynamically via JavaScript -->
+      </ul>
+      
+      <!-- Quick user switch (For developer review/demo convenience) -->
+      <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+        <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">Quick Role Switcher</span>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary" id="quick-switch-student" style="flex: 1; font-size: 0.75rem; padding: 0.25rem 0.5rem;">
+            Student
+          </button>
+          <button class="btn btn-secondary" id="quick-switch-admin" style="flex: 1; font-size: 0.75rem; padding: 0.25rem 0.5rem;">
+            Admin
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Dynamic Dashboard Content Area -->
+    <main class="content-area" id="main-content">
+      <!-- Loading Spinner / Splash -->
+      <div style="display: flex; align-items: center; justify-content: center; height: 100%; min-height: 400px; flex-direction: column; gap: 1rem;">
+        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 3rem; color: var(--primary);"></i>
+        <h3 style="font-weight: 500; color: var(--text-secondary);">Initializing Quizify...</h3>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+     MODALS SECTION
+     ========================================================================== -->
+
+  <!-- 1. Create/Edit Quiz Modal -->
+  <div class="modal-overlay" id="quiz-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="quiz-modal-title">Create Assessment</h3>
+        <button class="btn btn-secondary btn-icon" id="close-quiz-modal-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="quiz-form">
+          <input type="hidden" id="edit-quiz-id">
+          
+          <div class="form-group">
+            <label class="form-label" for="quiz-title">Quiz Title</label>
+            <input type="text" id="quiz-title" class="form-control" placeholder="e.g. Intro to Data Structures" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="quiz-category">Category</label>
+            <select id="quiz-category" class="form-control">
+              <option value="Programming">Programming</option>
+              <option value="Computer Science">Computer Science</option>
+              <option value="Aptitude">Aptitude</option>
+              <option value="General Science">General Science</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="quiz-description">Description</label>
+            <textarea id="quiz-description" class="form-control" rows="3" placeholder="Enter instructions or summary..." required></textarea>
+          </div>
+          
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label" for="quiz-duration">Duration (Mins)</label>
+              <input type="number" id="quiz-duration" class="form-control" min="1" value="10" required>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="quiz-points">Points / Correct</label>
+              <input type="number" id="quiz-points" class="form-control" min="1" value="4" required>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="quiz-negative">Neg. Marks / Wrong</label>
+              <input type="number" id="quiz-negative" class="form-control" min="0" value="1" required>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancel-quiz-btn">Cancel</button>
+        <button type="submit" form="quiz-form" class="btn btn-primary" id="save-quiz-btn">Save Quiz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Create/Edit Question Modal -->
+  <div class="modal-overlay" id="question-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="question-modal-title">Add MCQ Question</h3>
+        <button class="btn btn-secondary btn-icon" id="close-question-modal-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="question-form">
+          <input type="hidden" id="target-quiz-id">
+          <input type="hidden" id="edit-question-id">
+          
+          <div class="form-group">
+            <label class="form-label" for="question-text">Question Text</label>
+            <textarea id="question-text" class="form-control" rows="3" placeholder="Type question description..." required></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Options (Must specify 4 options)</label>
+            <div style="display: flex; flex-direction: column; gap: 0.50rem;">
+              <div class="flex-gap">
+                <span class="option-marker" style="margin:0; background: var(--bg-tertiary);">A</span>
+                <input type="text" id="option-a" class="form-control" placeholder="Option A" required>
+              </div>
+              <div class="flex-gap">
+                <span class="option-marker" style="margin:0; background: var(--bg-tertiary);">B</span>
+                <input type="text" id="option-b" class="form-control" placeholder="Option B" required>
+              </div>
+              <div class="flex-gap">
+                <span class="option-marker" style="margin:0; background: var(--bg-tertiary);">C</span>
+                <input type="text" id="option-c" class="form-control" placeholder="Option C" required>
+              </div>
+              <div class="flex-gap">
+                <span class="option-marker" style="margin:0; background: var(--bg-tertiary);">D</span>
+                <input type="text" id="option-d" class="form-control" placeholder="Option D" required>
+              </div>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="correct-option">Correct Answer</label>
+            <select id="correct-option" class="form-control">
+              <option value="0">Option A</option>
+              <option value="1">Option B</option>
+              <option value="2">Option C</option>
+              <option value="3">Option D</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="question-explanation">Explanation / Solution Details</label>
+            <textarea id="question-explanation" class="form-control" rows="2" placeholder="Explain the rationale behind the correct option..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancel-question-btn">Cancel</button>
+        <button type="submit" form="question-form" class="btn btn-primary" id="save-question-btn">Save Question</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Bulk Upload Questions Modal -->
+  <div class="modal-overlay" id="upload-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Bulk Upload Questions</h3>
+        <button class="btn btn-secondary btn-icon" id="close-upload-modal-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="upload-target-quiz-id">
+        <p class="mb-2" style="font-size: 0.9rem; color: var(--text-secondary);">
+          You can add multiple questions in bulk by uploading a valid JSON file. The file format should be an array of questions:
+        </p>
+        <pre style="background: var(--bg-primary); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.75rem; overflow-x: auto; color: var(--info); border: 1px solid var(--border-color); margin-bottom: 1.5rem;">
+[
+  {
+    "questionText": "What is the capital of Japan?",
+    "options": ["Beijing", "Seoul", "Tokyo", "Bangkok"],
+    "correctOption": 2,
+    "explanation": "Tokyo is the capital city of Japan."
+  }
+]
+        </pre>
+        
+        <div class="drag-drop-zone" id="drag-drop-area">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <h4>Drag & Drop JSON File Here</h4>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">or click to browse from device</p>
+          <input type="file" id="file-uploader-input" accept=".json" style="display: none;">
+        </div>
+        <div id="upload-file-status" style="margin-top: 1rem; font-size: 0.9rem; font-weight: 600;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancel-upload-btn">Cancel</button>
+        <button class="btn btn-primary" id="process-upload-btn" disabled>Upload Questions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Router & View Handlers -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

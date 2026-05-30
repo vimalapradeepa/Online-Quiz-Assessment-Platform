@@ -1,0 +1,14 @@
+{
+  "name": "quizify-platform",
+  "version": "1.0.0",
+  "description": "Secure Online Quiz & Assessment Platform",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite --port 3000 --open",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^4.4.5"
+  }
+}
